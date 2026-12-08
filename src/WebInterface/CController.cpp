@@ -150,8 +150,10 @@ void CController::throw_http_exception(Pistache::Http::Code code,
 
 auto CController::input_json(httpStreamPack httpdata)
     -> Poco::JSON::Object::Ptr {
+    Poco::JSON::Object::Ptr inputdata;
+
     try {
-        Poco::JSON::Object::Ptr inputdata = Validator::request_to_json(
+        inputdata = Validator::request_to_json(
             httpdata.request, min_json_body_size, max_json_body_size);
 
         /**
@@ -160,11 +162,10 @@ auto CController::input_json(httpStreamPack httpdata)
          */
         if (habilita_hash_input_json &&
             !valida_hash_request(inputdata, httpdata.response)) {
-            return nullptr;
+            inputdata.reset();
         }
-
-        return inputdata;
     } catch (const ValidatorException &e) {
+        inputdata.reset();
         returnPocoJson(Pistache::Http::Code::Bad_Request, e.to_json(),
                        httpdata.response);
     } catch (const std::exception &) {
@@ -173,7 +174,7 @@ auto CController::input_json(httpStreamPack httpdata)
                                   httpdata.response);
     }
 
-    return nullptr;
+    return inputdata;
 }
 
 auto CController::valida_hash_request(const Poco::JSON::Object::Ptr &param,
@@ -223,7 +224,7 @@ auto CController::get_auth(httpStreamPack httpdata)
         returnPocoJson(Pistache::Http::Code::Bad_Request,
                        default_json_return(false, "ID de acesso está vazio"),
                        httpdata.response);
-        return std::nullopt;
+        result.reset();
     }
 
     return result;

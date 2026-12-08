@@ -41,7 +41,7 @@ auto Storage::putPublicly(const std::string &name, const std::string &contents)
     auto resultPath = buildPublicPath(name);
 
     if (!put(resultPath, contents)) {
-        return {};
+        resultPath.clear();
     }
 
     return resultPath;
@@ -53,7 +53,7 @@ auto Storage::putPublicly(const std::string &name,
     auto resultPath = buildPublicPath(name);
 
     if (!put(resultPath, contents)) {
-        return {};
+        resultPath.clear();
     }
 
     return resultPath;

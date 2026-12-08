@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../utils/LifetimeBound.hpp"
 #include <memory>
 #include <optional>
 #include <sqlite3.h>
@@ -30,15 +31,20 @@ class SqliteTxn;
 class SqliteDb {
   public:
     explicit SqliteDb(std::string_view path);
-    [[nodiscard]] sqlite3 *get() const noexcept { return db_.get(); }
-    [[nodiscard]] sqlite3_db_ptr &&release() noexcept { return std::move(db_); }
+    [[nodiscard]] sqlite3 *get() const noexcept CPPAPI_LIFETIMEBOUND {
+        return db_.get();
+    }
+    [[nodiscard]] sqlite3_db_ptr &&release() noexcept CPPAPI_LIFETIMEBOUND {
+        return std::move(db_);
+    }
 
     [[nodiscard]] auto lastInsertRowId() const -> int64_t {
         return sqlite3_last_insert_rowid(db_.get());
     }
 
     void exec(std::string_view sql) const;
-    SqliteStatement prepare(std::string_view sql, const char *context) const;
+    SqliteStatement prepare(std::string_view sql,
+                            const char *context) const CPPAPI_LIFETIMEBOUND;
 
   private:
     sqlite3_db_ptr db_;
@@ -46,22 +52,26 @@ class SqliteDb {
 
 class SqliteStatement {
   public:
-    SqliteStatement(sqlite3 *db, sqlite3_stmt_ptr stmt, const char *ctx);
+    SqliteStatement(sqlite3 *db CPPAPI_LIFETIMEBOUND, sqlite3_stmt_ptr stmt,
+                    const char *ctx);
 
-    SqliteStatement &bind(int idx, int value);
-    SqliteStatement &bind(int idx, int64_t value);
-    SqliteStatement &bind(int idx, double value);
-    SqliteStatement &bind(int idx, const std::string &value);
-    SqliteStatement &bind(int idx, const char *value);
-    SqliteStatement &bind(int idx, std::string_view value);
+    SqliteStatement &bind(int idx, int value) CPPAPI_LIFETIMEBOUND;
+    SqliteStatement &bind(int idx, int64_t value) CPPAPI_LIFETIMEBOUND;
+    SqliteStatement &bind(int idx, double value) CPPAPI_LIFETIMEBOUND;
     SqliteStatement &bind(int idx,
-                          const std::optional<std::string_view> &value);
+                          const std::string &value) CPPAPI_LIFETIMEBOUND;
+    SqliteStatement &bind(int idx, const char *value) CPPAPI_LIFETIMEBOUND;
+    SqliteStatement &bind(int idx, std::string_view value) CPPAPI_LIFETIMEBOUND;
+    SqliteStatement &bind(int idx, const std::optional<std::string_view> &value)
+        CPPAPI_LIFETIMEBOUND;
 
     [[nodiscard]] int step();
     void reset();
     void clear();
 
-    [[nodiscard]] sqlite3_stmt *get() const noexcept { return stmt_.get(); }
+    [[nodiscard]] sqlite3_stmt *get() const noexcept CPPAPI_LIFETIMEBOUND {
+        return stmt_.get();
+    }
 
   private:
     sqlite3 *db_;
@@ -71,7 +81,7 @@ class SqliteStatement {
 
 class SqliteTxn {
   public:
-    explicit SqliteTxn(const SqliteDb &db);
+    explicit SqliteTxn(const SqliteDb &db CPPAPI_LIFETIMEBOUND);
     ~SqliteTxn();
 
     void commit();

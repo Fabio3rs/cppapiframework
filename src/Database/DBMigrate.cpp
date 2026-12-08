@@ -45,17 +45,18 @@ void DBMigrate::push_migration(const std::string &name,
     migration_list[name] = std::move(data);
 }
 
-static void
-build_insert_migration_query(std::string &query, const std::string &migration,
-                             sql::mysql::MySQL_Connection *msqlconn) {
+static auto build_insert_migration_query(const std::string &migration,
+                                         sql::mysql::MySQL_Connection *msqlconn)
+    -> std::string {
     using pfd = CSql::field_data_pair_t;
-    query.clear();
+    std::string query;
     CSql::build_generic_insert_query(
         query, "migrations",
         std::array{pfd{"migration", CSql::esc_add_q(msqlconn, migration)},
                    pfd{"batch", 1}});
 
     query += ";";
+    return query;
 }
 
 void DBMigrate::migrate(const std::shared_ptr<Migration> &migration,
@@ -68,10 +69,9 @@ void DBMigrate::migrate(const std::shared_ptr<Migration> &migration,
     migration->begin();
     migration->migrate();
 
-    query.clear();
-    build_insert_migration_query(query, migrationName,
-                                 CSql::mysql_cast(conn.get()));
-    migration->statement->execute(query);
+    const std::string insertQuery = build_insert_migration_query(
+        migrationName, CSql::mysql_cast(conn.get()));
+    migration->statement->execute(insertQuery);
     migration->commit();
 
     migration->resetTmp();
