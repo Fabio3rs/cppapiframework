@@ -1,81 +1,45 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-JOBNAME="TesteJob"
-DEFAULTINPUT="Poco::JSON::Object::Ptr"
-
-if [ $# -le 0 ];
-then
-    echo "Precisa de um argumento: Nome da classe do job" 1>&2
+if [[ ! ${1:-} =~ ^[a-zA-Z_][a-zA-Z_0-9]*$ ]]; then
+    echo "Uso: $0 NomeDaClasse [TipoDeEntrada]" >&2
     exit 1
-else
-    JOBNAME="$1";
 fi
 
+job_class=$1
+input_type=${2:-Poco::JSON::Object::Ptr}
+module_prefix=${JOB_MODULE_PREFIX:-app.jobs}
+mkdir -p src/jobs
 
-if [ $# -gt 1 ];
-then
-    DEFAULTINPUT="$2";
-fi
+cat > "src/jobs/$job_class.cppm" <<MODULE
+module;
 
-COMMAND="clang-format -"
-DIR_SAIDA="src/jobs"
+#include <iostream>
+#include <string>
+#include <utility>
+#include <cppapiframework/jobs.inc>
 
-echo "Nome do job ${JOBNAME}"
-echo "Diretório arquivos ${DIR_SAIDA}"
-echo "Tipo de entrada de dados ${DEFAULTINPUT}"
+export module $module_prefix.$job_class;
 
-cppheader=$(${COMMAND} <<EOF
-#pragma once
+import cppapiframework.jobs;
 
-#include "../jobhandler/JobsHandler.hpp"
-#include "../jobhandler/QueueableJob.hpp"
+export namespace job {
+class $job_class : public QueueableJob {
+    $input_type data{};
 
-namespace job {
-class ${JOBNAME} : public QueueableJob {
-    ${DEFAULTINPUT} data;
-
-  public:
+public:
     QUEUEABLE_SERIALIZE(data)
 
     [[nodiscard]] auto getName() const -> std::string override {
         return getTypeNameByInst(*this);
     }
 
-    void handle() override;
+    $job_class() = default;
+    explicit $job_class($input_type input) : data(std::move(input)) {}
 
-    ${JOBNAME}();
-    ${JOBNAME}(${DEFAULTINPUT} inputdata);
+    void handle() override {
+        // Implement the job here.
+    }
 };
 }
-
-EOF
-)
-
-cppsource=$(${COMMAND} <<EOF
-#include "${JOBNAME}.hpp"
-#include <iostream>
-
-namespace job {
-${JOBNAME}::${JOBNAME}() = default;
-
-${JOBNAME}::${JOBNAME}(${DEFAULTINPUT} inputdata)
-    : data(std::move(inputdata)) {}
-
-void ${JOBNAME}::handle() {
-    if (data.isNull()) {
-        std::cout << "${JOBNAME} data is null" << std::endl;
-        return;
-    }
-
-    data->stringify(std::cout);
-    std::cout << std::endl;
-}
-}
-
-EOF
-)
-
-
-echo "$cppheader" > "${DIR_SAIDA}/${JOBNAME}.hpp"
-echo "$cppsource" > "${DIR_SAIDA}/${JOBNAME}.cpp"
-
+MODULE

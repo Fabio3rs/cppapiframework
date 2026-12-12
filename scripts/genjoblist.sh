@@ -1,34 +1,22 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s nullglob
 
-DIR="jobs"
-mkdir "autogen"
+module_prefix=${JOB_MODULE_PREFIX:-app.jobs}
+jobs=(src/jobs/*.cppm)
+mkdir -p src/autogen
 
-pushd "${DIR}"
-FILES=$(find -iname '*.hpp' | sort)
-popd
-
-echo "$(clang-format - <<EOF
-#pragma once
-$(
-for f in $FILES
-do 
-    CLASSNAME=$(echo $f | awk -F '.hpp' '{ print $1 }' | awk -F '/' '{ print $2 }')
-	echo "#include \"../jobs/$CLASSNAME.hpp\""
-done
-)
-
-namespace autogen{
-inline void registerJobs(job::JobsHandler &handler){
-    $(
-for f in $FILES
-do 
-    CLASSNAME=$(echo $f | awk -F '.hpp' '{ print $1 }' | awk -F '/' '{ print $2 }')
-	echo "handler.register_job_handler<job::$CLASSNAME>();"
-done
-)
-}
-};
-
-EOF
-)" > "autogen/jobslist.hpp"
-
+{
+    printf 'export module %s.registry;\n\n' "$module_prefix"
+    echo 'import cppapiframework.jobs;'
+    for source in "${jobs[@]}"; do
+        sed -n 's/^export module \(.*\);$/import \1;/p' "$source"
+    done
+    printf '\nexport namespace autogen {\n'
+    echo 'inline void registerJobs(job::JobsHandler &handler) {'
+    for source in "${jobs[@]}"; do
+        name=${source##*/}
+        printf '    handler.register_job_handler<job::%s>();\n' "${name%.cppm}"
+    done
+    printf '}\n}\n'
+} > src/autogen/jobslist.cppm

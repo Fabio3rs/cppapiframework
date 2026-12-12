@@ -67,7 +67,7 @@ worker.setMetricsCallback(metrics);
 Uma implementação simples que imprime as métricas no console:
 
 ```cpp
-#include "jobhandler/SimpleConsoleMetrics.hpp"
+import cppapiframework.jobs;
 
 auto consoleMetrics = std::make_shared<job::SimpleConsoleMetrics>();
 worker.setMetricsCallback(consoleMetrics);
@@ -190,7 +190,7 @@ public:
 Os arquivos de métricas são incluídos automaticamente na build. Não é necessário modificar o CMakeLists.txt.
 
 Arquivos adicionados:
-- `src/jobhandler/WorkerMetricsCallback.hpp` - Interface base
-- `src/jobhandler/SimpleConsoleMetrics.hpp` - Implementação de exemplo
-- `tests/test_worker_metrics.cpp` - Testes de validação
-- `example_metrics_usage.cpp` - Exemplo de uso completo
+- `src/modules/cppapiframework.jobs.cppm` - Interface base
+- `src/modules/cppapiframework.jobs-simple_console_metrics.impl.cppm` - Implementação de exemplo
+- `tests/test_worker_metrics.cppm` - Testes de validação
+- `example_metrics_usage.cppm` - Exemplo de uso completo

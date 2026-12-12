@@ -85,9 +85,9 @@ if command -v clang-tidy-18 >/dev/null 2>&1; then
     
     # Focus on security-critical files
     SECURITY_CRITICAL_FILES=(
-        "../src/Database/CSql.cpp"
-        "../src/WebInterface/CController.cpp"
-        "../src/WebInterface/WebInputValidator.cpp" 
+        "../src/modules/cppapiframework.database-c_sql.impl.cppm"
+        "../src/modules/cppapiframework.http-c_controller.impl.cppm"
+        "../src/modules/cppapiframework.http-web_input_validator.impl.cppm"
         "../src/Authorization/"
     )
     
@@ -96,7 +96,7 @@ if command -v clang-tidy-18 >/dev/null 2>&1; then
     for file_pattern in "${SECURITY_CRITICAL_FILES[@]}"; do
         if [ -f "$file_pattern" ] || [ -d "$file_pattern" ]; then
             echo "Analyzing: $file_pattern" >> "../$SECURITY_REPORT_DIR/clang-tidy-security.log"
-            find "$file_pattern" -name "*.cpp" -o -name "*.hpp" 2>/dev/null | head -3 | \
+            find "$file_pattern" -name "*.cppm" 2>/dev/null | head -3 | \
             xargs clang-tidy-18 \
                 --checks='-*,cert-*,bugprone-*,clang-analyzer-security*,cppcoreguidelines-*' \
                 -p . --format-style=file \
@@ -119,15 +119,15 @@ echo "Scanning for potential security issues in code..."
 echo "Security Pattern Analysis:" >> "$SECURITY_REPORT_DIR/security-summary.txt"
 
 # Check for unsafe string functions
-UNSAFE_FUNCS=$(grep -r "strcpy\|strcat\|sprintf\|gets" "$SRC_DIR/" --include="*.cpp" --include="*.hpp" | wc -l)
+UNSAFE_FUNCS=$(grep -r "strcpy\|strcat\|sprintf\|gets" "$SRC_DIR/" --include="*.cppm" | wc -l)
 echo "- Unsafe string functions: $UNSAFE_FUNCS occurrences" >> "$SECURITY_REPORT_DIR/security-summary.txt"
 
 # Check for potential SQL injection points
-SQL_QUERIES=$(grep -r "SELECT\|INSERT\|UPDATE\|DELETE" "$SRC_DIR/" --include="*.cpp" --include="*.hpp" | wc -l)
+SQL_QUERIES=$(grep -r "SELECT\|INSERT\|UPDATE\|DELETE" "$SRC_DIR/" --include="*.cppm" | wc -l)
 echo "- SQL queries found: $SQL_QUERIES" >> "$SECURITY_REPORT_DIR/security-summary.txt"
 
 # Check for hardcoded credentials patterns
-HARDCODED=$(grep -ri "password\s*=\|api.*key\s*=" "$SRC_DIR/" --include="*.cpp" --include="*.hpp" | wc -l)
+HARDCODED=$(grep -ri "password\s*=\|api.*key\s*=" "$SRC_DIR/" --include="*.cppm" | wc -l)
 echo "- Potential hardcoded credentials: $HARDCODED" >> "$SECURITY_REPORT_DIR/security-summary.txt"
 
 echo -e "${GREEN}✅ Security pattern analysis completed${NC}"

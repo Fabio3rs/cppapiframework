@@ -36,7 +36,7 @@ jobs:
       - name: Setup cmake
         uses: jwlawson/actions-setup-cmake@v2.2
         with:
-          cmake-version: '3.16.x'
+          cmake-version: '3.28.x'
 
       - name: Mkdir build
         run: |
@@ -84,7 +84,7 @@ jobs:
           cd build  
           # Run enhanced clang-tidy with security focus
           echo "=== Running enhanced security-focused clang-tidy ==="
-          find ../src -name "*.cpp" -o -name "*.hpp" | head -10 | \
+          find ../src -name "*.cppm" | head -10 | \
           xargs clang-tidy-18 --config-file=../.clang-tidy \
             -p . --format-style=file || true
           echo "===================================================="

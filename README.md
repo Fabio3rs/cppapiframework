@@ -45,7 +45,7 @@ This project serves primarily as a learning exercise and concept exploration for
 
 ### Dependencies
 - **Compiler**: C++20 support required; the CI configuration uses Clang 18
-- **Build System**: CMake 3.16+
+- **Build System**: CMake 3.28+ and Ninja 1.11+
 - **Libraries**:
   - [Poco C++ Libraries](https://pocoproject.org/) (JSON, Net, NetSSL, Redis, Crypto)
   - [Pistache HTTP](https://github.com/pistacheio/pistache) 
@@ -101,8 +101,9 @@ ctest -j 20 -C Debug -T test --output-on-failure
 ### Creating a Simple API
 
 ```cpp
-#include "projstdafx.hpp"
-#include "WebInterface/WebApp.hpp"
+#include <iostream>
+
+import cppapiframework.http;
 
 void hello(httpwrappers::Req, httpwrappers::Resp response) {
     response.send(httpwrappers::Code::Ok,
@@ -126,10 +127,16 @@ attach the controller with `CPistacheEndpoint::register_controller`.
 ### Creating Background Jobs
 
 ```cpp
-#include "projstdafx.hpp"
-#include "jobhandler/QueueableJob.hpp"
-#include "jobhandler/QueueWorker.hpp"
-#include "queues/StdQueue.hpp"
+#include <chrono>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <thread>
+#include <utility>
+#include <cppapiframework/jobs.inc>
+
+import cppapiframework.jobs;
+import cppapiframework.queues;
 
 // Define a job class
 class EmailJob : public job::QueueableJob {
@@ -182,40 +189,44 @@ Use the provided console callback with the worker from the previous example,
 before queuing jobs:
 
 ```cpp
-#include "jobhandler/SimpleConsoleMetrics.hpp"
+import cppapiframework.jobs;
 
 // Inside main(), after constructing worker:
 worker.setMetricsCallback(std::make_shared<job::SimpleConsoleMetrics>());
 ```
 
 Custom collectors can derive from `job::WorkerMetricsCallback`.
-See [the callback interface](src/jobhandler/WorkerMetricsCallback.hpp) and
-[its tests](tests/test_worker_metrics.cpp) for the supported events and signatures.
+See [the callback interface](src/modules/cppapiframework.jobs.cppm) and
+[its tests](tests/test_worker_metrics.cppm) for the supported events and signatures.
 
 ## 🏗️ Architecture
 
-### Core Components
+### Modules
 
+Use the static library from your CMake project:
+
+```cmake
+set(CMAKE_CXX_STANDARD 23)
+add_subdirectory(vendor/cppapiframework)
+target_link_libraries(my_api PRIVATE cppapiframework::cppapiframework)
 ```
-cppapiframework/
-├── src/
-│   ├── WebInterface/          # HTTP/REST API components
-│   │   ├── WebApp.hpp         # Main web application class
-│   │   ├── CController.hpp    # Base controller class
-│   │   └── httpwrappers.hpp   # HTTP utilities
-│   ├── jobhandler/            # Background job processing
-│   │   ├── QueueWorker.hpp    # Job worker implementation
-│   │   ├── QueueableJob.hpp   # Base job class
-│   │   └── JobsHandler.hpp    # Job management
-│   ├── Database/              # Database integration
-│   ├── Storage/               # File storage utilities
-│   ├── WebSocket/             # WebSocket support
-│   ├── utils/                 # Utility classes
-│   │   └── DocAPI.hpp         # OpenAPI documentation
-│   └── boot.hpp               # Application bootstrap
-├── tests/                     # Unit tests
-└── example_metrics_usage.cpp  # Usage examples
-```
+
+The standalone build defaults to C++20. A parent may set C++23 or C++26
+before adding the framework. Build the library and its consumers with the
+same compiler and language mode so they can share the generated module interfaces.
+
+`import cppapiframework;` exposes the full API. Import domains such as
+`cppapiframework.http`, `cppapiframework.jobs`, or
+`cppapiframework.database` for narrower access. Public preprocessor macros
+are available through `<cppapiframework/jobs.inc>`, `json.inc`, `openapi.inc`,
+`logging.inc`, and `result.inc`. The early-return macros in `result.inc`
+use GNU statement expressions.
+
+Run `newjob.sh MyJob` and then `scripts/genjoblist.sh` from the application
+root. Add the generated job and registry sources to the application's
+`CXX_MODULES` file set. Import `app.jobs.registry` to call
+`autogen::registerJobs(handler)`. Set `JOB_MODULE_PREFIX` for both scripts
+to use an application-specific prefix.
 
 ### Design Patterns
 - **Controllers**: `CController` subclasses register HTTP routes with `CPistacheEndpoint`
@@ -258,10 +269,10 @@ mkdir -p src/jobs
 The project uses enhanced security-focused static analysis tools:
 ```bash
 # Format code
-clang-format -i src/**/*.cpp src/**/*.hpp
+clang-format -i src/modules/*.cppm
 
 # Run enhanced security-focused static analysis
-clang-tidy src/**/*.cpp --checks='-*,cert-*,bugprone-*,clang-analyzer-security*,cppcoreguidelines-*' -- -std=c++20
+clang-tidy src/modules/*.cppm --checks='-*,cert-*,bugprone-*,clang-analyzer-security*,cppcoreguidelines-*' -- -std=c++20
 
 # Run additional security analysis
 cppcheck --enable=all --std=c++20 src/

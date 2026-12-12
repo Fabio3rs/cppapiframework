@@ -83,12 +83,12 @@ jobs:
         echo "=== Security-focused clang-tidy Analysis ==="
         
         # Run clang-tidy on key security-sensitive files
-        SECURITY_FILES="../src/Database/CSql.cpp ../src/WebInterface/CController.cpp ../src/Authorization/"
+        SECURITY_FILES="../src/modules/cppapiframework.database-c_sql.impl.cppm ../src/modules/cppapiframework.http-c_controller.impl.cppm ../src/Authorization/"
         
         for file in $SECURITY_FILES; do
           if [ -f "$file" ] || [ -d "$file" ]; then
             echo "Analyzing: $file"
-            find "$file" -name "*.cpp" -o -name "*.hpp" 2>/dev/null | head -5 | \
+            find "$file" -name "*.cppm" 2>/dev/null | head -5 | \
             xargs clang-tidy-18 --config-file=../.clang-tidy -p . --format-style=file \
               --checks='-*,cert-*,bugprone-*,clang-analyzer-security*,cppcoreguidelines-*' || true
           fi
